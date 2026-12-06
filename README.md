@@ -1,6 +1,19 @@
 # ATF Fraud Detection Case — ML Solution, Kafka Event Pipeline & Operations Dashboard
 
-**Repository:** https://github.com/leorossi08/atf-challenge-fraud-detection
+[![CI](https://github.com/leorossi08/atf-challenge-fraud-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/leorossi08/atf-challenge-fraud-detection/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
+![Java](https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Kafka](https://img.shields.io/badge/Apache%20Kafka-KRaft-231F20?logo=apachekafka&logoColor=white)
+
+> **TL;DR**
+> - **Problem:** the bank's legacy fraud score had zero predictive power (correlation `-0.0028` with real fraud).
+> - **Solution:** found 4 time-and-place fraud patterns that hold 100% of 2025 frauds, benchmarked 8 models with walk-forward validation (champion: **LightGBM, ROC-AUC 0.985, PR-AUC 0.687**), and served it in a real-time **Kafka + Spring Boot + FastAPI + React** pipeline.
+> - **Result:** a two-tier policy (auto-block + 2FA step-up) raises fraud recall from **53% to 73%** in out-of-time validation, and was used to score the 44,451 January/2026 transactions.
+
+> **Demo / portfolio notice:** this is a technical case study and a local demo, **not a production fraud-detection service**. It uses synthetic data, a single-node PLAINTEXT Kafka broker and unauthenticated local APIs bound to `127.0.0.1`. Do not point it at real payment data without adding authentication, TLS/SASL, secrets management, monitoring and compliance controls.
+
 
 End-to-end solution for the **Fraud Prevention Case (January/2026)**, combining:
 1. **Data Science & Machine Learning (run remotely via `colab-cli` on a High-RAM Google Colab VM, with optional GPU):**
@@ -21,6 +34,14 @@ End-to-end solution for the **Fraud Prevention Case (January/2026)**, combining:
 
 ---
 
+## System Architecture
+
+![System Architecture](deliverables/figures/system_architecture.png)
+
+For sequence diagrams, the offline Colab training flow and the project layout, see [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+---
+
 ## Key Case Insights
 
 | Discovered Spatio-Temporal Regime | Time Window | Geographic Scope | Volume (2025) | Frauds (2025) | Fraud Rate | Rate w/ New Mobile |
@@ -37,6 +58,16 @@ End-to-end solution for the **Fraud Prevention Case (January/2026)**, combining:
   - **Expected volume (sum of probabilities):** `1,682.8` frauds (`3.79%`), in line with January/2025 (`3.73%`) — an estimate, not a validation.
   - **Automatic block (`p >= 0.50`):** `1,315` transactions flagged (`2.96%`), protecting **R$ 39,958.90** at **70.8% precision** and **0.93% false-positive rate** (out-of-time test).
   - **Step-Up Auth / 2FA policy (`p >= 0.288`, walk-forward F1 optimum):** `2,324` transactions monitored (`5.23%`), **R$ 69,400.10** protected, raising **Recall from 53.2% to 73.1%** (+2,133 frauds, +3,288 legitimate customers challenged).
+
+---
+
+## Prerequisites
+
+- **Full local stack:** Docker Engine and Docker Compose v2 (`docker compose`).
+- **Python tests / scripts:** Python 3.12+ with `services/ml-inference-service/requirements-test.txt` (or `requirements-train.txt` for chart/notebook scripts).
+- **Frontend tests / build:** Node.js 20+ and npm.
+- **Java microservice tests:** Java 25 and Apache Maven.
+- **Optional remote retraining:** `colab-cli` configured with a Google Colab account.
 
 ---
 
@@ -64,6 +95,8 @@ To send real transactions from the January/2026 file through the Kafka queue:
 python3 scripts/send_demo_transactions.py 25
 bash scripts/smoke-test-flow.sh
 ```
+
+See [`run.md`](run.md) for a step-by-step walkthrough and Docker/VPN networking troubleshooting.
 
 ---
 
@@ -97,7 +130,9 @@ To regenerate the figures, the executed notebook, the presentation `.pdf` and th
 ## Data and models
 
 - **Published:** the scored January/2026 CSV (`deliverables/`), the metrics JSONs and the executed notebook. The notebook's saved outputs are readable without running anything.
-- **Not published, git-ignored `data/`:** the raw inputs `data/transacoes_historico_2025.csv` and `data/transacoes_jan2026.csv`. Place your own copies there to re-run the notebook or the training.
+- **Not published, git-ignored `data/`:** the raw inputs `data/transacoes_historico_2025.csv` and `data/transacoes_jan2026.csv`. They belong to the original case and are not redistributed here.
+- **What you can review without them:** the executed notebook (all outputs saved), the metrics JSONs, [`model-evaluation.md`](model-evaluation.md) and the scored January/2026 CSV. The dashboard, Kafka pipeline and tests also run without the raw data.
+- **To re-run training on your own data:** place CSVs in `data/` with the same columns as the first 13 columns of `deliverables/transacoes_jan2026_classificadas.csv` (`datahora_transacao` … `valor_categoria`, `cidade_regiao`); the 2025 history file also needs the `flag_fraude` label.
 - **Not published:** the 9 `models/*.joblib` files (pickle executes code on load, so only load ones you trained yourself), `deliverables/oot_predictions.npz`, the delivery `.zip` bundles and the original case brief PDF.
 - **Regenerate the models:** `GPU=none bash scripts/colab_train_and_score.sh` (see above). Until then the ML service starts without a model, and `scripts/build_notebook.py` stops with a message instead of failing mid-run.
 
@@ -107,7 +142,16 @@ Code is released under the [MIT License](LICENSE). The data files, the case brie
 
 ## Automated Tests
 
+All suites run on every push and pull request in [GitHub Actions](.github/workflows/ci.yml). To run them locally:
+
 ```bash
+# Python ML inference service
 .venv/bin/pytest services/ml-inference-service/test_inference.py
-cd frontend && npm test && npm run build
+
+# Frontend unit tests and production build
+cd frontend && npm test && npm run build && cd ..
+
+# Java microservices (JDK 25 + Maven)
+mvn -f services/transaction-gateway/pom.xml test
+mvn -f services/fraud-analyzer/pom.xml test
 ```
