@@ -1,7 +1,6 @@
 # ATF Fraud Detection Case — ML Solution, Kafka Event Pipeline & Operations Dashboard
 
 [![CI](https://github.com/leorossi08/atf-challenge-fraud-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/leorossi08/atf-challenge-fraud-detection/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
 ![Java](https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -136,9 +135,6 @@ To regenerate the figures, the executed notebook, the presentation `.pdf` and th
 - **Not published:** the 9 `models/*.joblib` files (pickle executes code on load, so only load ones you trained yourself), `deliverables/oot_predictions.npz`, the delivery `.zip` bundles and the original case brief PDF.
 - **Regenerate the models:** `GPU=none bash scripts/colab_train_and_score.sh` (see above). Until then the ML service starts without a model, and `scripts/build_notebook.py` stops with a message instead of failing mid-run.
 
-## License
-
-Code is released under the [MIT License](LICENSE). The data files, the case brief and the Artefact name and visual identity are **not** covered by that license.
 
 ## Automated Tests
 
